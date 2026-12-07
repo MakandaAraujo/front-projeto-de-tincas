@@ -1,0 +1,2852 @@
+Directory structure:
+└── frontend/
+    ├── eslint.config.js
+    ├── index.html
+    ├── package.json
+    ├── vite.config.js
+    ├── .editorconfig
+    ├── .env.example
+    ├── .prettierignore
+    ├── .prettierrc.json
+    └── src/
+        ├── App.jsx
+        ├── main.jsx
+        ├── components/
+        │   ├── layout/
+        │   │   ├── AppLayout.jsx
+        │   │   └── navItems.js
+        │   └── ui/
+        │       ├── Badge.jsx
+        │       ├── BarChart.jsx
+        │       ├── Button.jsx
+        │       ├── DonutChart.jsx
+        │       ├── Input.jsx
+        │       ├── Modal.jsx
+        │       ├── StatCard.jsx
+        │       └── Table.jsx
+        ├── constants/
+        │   └── index.js
+        ├── contexts/
+        │   └── AuthContext.jsx
+        ├── pages/
+        │   ├── Dashboard.jsx
+        │   ├── Forbidden.jsx
+        │   ├── Login.jsx
+        │   ├── NotFound.jsx
+        │   ├── Register.jsx
+        │   ├── admin/
+        │   │   ├── Categories.jsx
+        │   │   └── Users.jsx
+        │   └── tickets/
+        │       ├── NewTicket.jsx
+        │       ├── TicketDetail.jsx
+        │       └── TicketList.jsx
+        ├── routes/
+        │   ├── AppRoutes.jsx
+        │   └── ProtectedRoute.jsx
+        ├── services/
+        │   ├── api.js
+        │   ├── authService.js
+        │   ├── categoryService.js
+        │   ├── dashboardService.js
+        │   ├── ticketService.js
+        │   └── userService.js
+        └── styles/
+            └── global.css
+
+================================================
+FILE: frontend/eslint.config.js
+================================================
+import js from '@eslint/js'
+import globals from 'globals'
+import reactHooks from 'eslint-plugin-react-hooks'
+import reactRefresh from 'eslint-plugin-react-refresh'
+import prettier from 'eslint-config-prettier'
+import { defineConfig, globalIgnores } from 'eslint/config'
+
+export default defineConfig([
+  globalIgnores(['dist']),
+  {
+    files: ['**/*.{js,jsx}'],
+    extends: [js.configs.recommended, reactRefresh.configs.vite, prettier],
+    plugins: { 'react-hooks': reactHooks },
+    languageOptions: {
+      globals: globals.browser,
+      parserOptions: { ecmaFeatures: { jsx: true } },
+    },
+    rules: {
+      'react-hooks/rules-of-hooks': 'error',
+      'react-hooks/exhaustive-deps': 'warn',
+      'react-refresh/only-export-components': ['warn', { allowExportNames: ['useAuth'] }],
+    },
+  },
+])
+
+
+
+================================================
+FILE: frontend/index.html
+================================================
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Sistema de Chamados de Suporte</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
+
+
+
+================================================
+FILE: frontend/package.json
+================================================
+{
+  "name": "chamados-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "axios": "^1.7.9",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.28.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "eslint": "10.16.0",
+    "eslint-config-prettier": "10.1.9",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "eslint-plugin-react-refresh": "0.5.8",
+    "globals": "17.15.0",
+    "prettier": "3.10.2",
+    "vite": "^5.4.11"
+  }
+}
+
+
+
+================================================
+FILE: frontend/vite.config.js
+================================================
+import { defineConfig } from 'vite'
+import react from '@vitejs/plugin-react'
+
+export default defineConfig({
+  plugins: [react()],
+  server: { port: 5173 },
+})
+
+
+
+================================================
+FILE: frontend/.editorconfig
+================================================
+root = true
+
+[*]
+charset = utf-8
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+
+================================================
+FILE: frontend/.env.example
+================================================
+VITE_API_URL=http://localhost:3000/api
+
+
+
+================================================
+FILE: frontend/.prettierignore
+================================================
+dist
+package-lock.json
+
+
+================================================
+FILE: frontend/.prettierrc.json
+================================================
+{
+  "semi": false,
+  "singleQuote": true,
+  "printWidth": 120,
+  "trailingComma": "all",
+  "endOfLine": "auto"
+}
+
+
+
+================================================
+FILE: frontend/src/App.jsx
+================================================
+import { BrowserRouter } from 'react-router-dom'
+import { AuthProvider } from './contexts/AuthContext'
+import AppRoutes from './routes/AppRoutes'
+
+export default function App() {
+  return (
+    <BrowserRouter>
+      <AuthProvider>
+        <AppRoutes />
+      </AuthProvider>
+    </BrowserRouter>
+  )
+}
+
+
+
+================================================
+FILE: frontend/src/main.jsx
+================================================
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import App from './App'
+import './styles/global.css'
+
+createRoot(document.getElementById('root')).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+)
+
+
+
+================================================
+FILE: frontend/src/components/layout/AppLayout.jsx
+================================================
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { useAuth } from '../../contexts/AuthContext'
+import { ROLE_LABELS } from '../../constants'
+import { NAV_ITEMS } from './navItems'
+
+export default function AppLayout() {
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+  const items = NAV_ITEMS.filter((i) => i.roles.includes(user.perfil))
+
+  function sair() {
+    logout()
+    navigate('/login')
+  }
+
+  return (
+    <div className="layout">
+      <aside className="sidebar">
+        <h2>Chamados</h2>
+        <nav>
+          {items.map((i) => (
+            <NavLink key={i.to} to={i.to}>
+              {i.label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="sidebar-user">
+          <div>{user.nome}</div>
+          <small>{ROLE_LABELS[user.perfil]}</small>
+          <button className="link-button" onClick={sair}>
+            Sair
+          </button>
+        </div>
+      </aside>
+      <main className="content">
+        <Outlet />
+      </main>
+    </div>
+  )
+}
+
+
+
+================================================
+FILE: frontend/src/components/layout/navItems.js
+================================================
+import { ROLES } from '../../constants'
+
+// Itens do menu e perfis que podem vê-los
+export const NAV_ITEMS = [
+  { to: '/chamados', label: 'Meus chamados', roles: [ROLES.CLIENTE] },
+  { to: '/chamados/novo', label: 'Abrir chamado', roles: [ROLES.CLIENTE] },
+  { to: '/resumo', label: 'Meu resumo', roles: [ROLES.CLIENTE] },
+  { to: '/fila', label: 'Fila de atendimento', roles: [ROLES.TECNICO] },
+  { to: '/atendimentos', label: 'Meus atendimentos', roles: [ROLES.TECNICO] },
+  { to: '/resumo-atendimentos', label: 'Resumo dos atendimentos', roles: [ROLES.TECNICO] },
+  { to: '/admin/dashboard', label: 'Dashboard', roles: [ROLES.ADMIN] },
+  { to: '/admin/usuarios', label: 'Usuários', roles: [ROLES.ADMIN] },
+  { to: '/admin/categorias', label: 'Categorias', roles: [ROLES.ADMIN] },
+  { to: '/admin/chamados', label: 'Todos os chamados', roles: [ROLES.ADMIN] },
+]
+
+
+
+================================================
+FILE: frontend/src/components/ui/Badge.jsx
+================================================
+import { STATUS, PRIORIDADES, ROLE_LABELS } from '../../constants'
+
+export function Badge({ tone = 'gray', children }) {
+  return <span className={`badge badge-${tone}`}>{children}</span>
+}
+
+export function StatusBadge({ status }) {
+  const s = STATUS[status] || { label: status, tone: 'gray' }
+  return <Badge tone={s.tone}>{s.label}</Badge>
+}
+
+export function PriorityBadge({ prioridade }) {
+  const p = PRIORIDADES[prioridade] || { label: prioridade, tone: 'gray' }
+  return <Badge tone={p.tone}>{p.label}</Badge>
+}
+
+const ROLE_TONES = { admin: 'red', tecnico: 'blue', cliente: 'gray' }
+
+export function RoleBadge({ perfil }) {
+  return <Badge tone={ROLE_TONES[perfil] || 'gray'}>{ROLE_LABELS[perfil] || perfil}</Badge>
+}
+
+
+
+================================================
+FILE: frontend/src/components/ui/BarChart.jsx
+================================================
+export default function BarChart({ items, empty = 'sem dados.' }) {
+  const max = Math.max(0, ...items.map((i) => i.value))
+
+  if (items.length === 0 || max === 0) return <p className="muted">{empty}</p>
+
+  return (
+    <div>
+      {items.map((i) => (
+        <div className="bar-row" key={i.key}>
+          <span className="bar-label" title={i.label}>
+            {i.label}
+          </span>
+          <div className="bar-track">
+            <div
+              className={`bar-fill ${i.tone ? `tone-${i.tone}` : ''}`}
+              style={{ width: `${(i.value / max) * 100}%` }}
+            />
+          </div>
+          <span className="bar-value">{i.value}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+
+
+================================================
+FILE: frontend/src/components/ui/Button.jsx
+================================================
+export default function Button({ variant = 'primary', loading, disabled, children, ...rest }) {
+  return (
+    <button className={`btn btn-${variant}`} disabled={disabled || loading} {...rest}>
+      {loading ? 'Aguarde...' : children}
+    </button>
+  )
+}
+
+
+
+================================================
+FILE: frontend/src/components/ui/DonutChart.jsx
+================================================
+const RAIO = 15.9155
+
+export default function DonutChart({ items, centerLabel = 'Total' }) {
+  const total = items.reduce((soma, i) => soma + i.value, 0)
+
+  let acumulado = 0
+  const fatias = items
+    .filter((i) => i.value > 0)
+    .map((i) => {
+      const pct = (i.value / total) * 100
+      const fatia = { ...i, pct, inicio: acumulado }
+      acumulado += pct
+      return fatia
+    })
+
+  return (
+    <div className="donut">
+      <svg className="donut-svg" viewBox="0 0 42 42" role="img" aria-label={`Gráfico de rosca com ${total} chamados`}>
+        <circle className="donut-track" cx="21" cy="21" r={RAIO} fill="none" strokeWidth="6" />
+        {fatias.map((f) => (
+          <circle
+            key={f.key}
+            className={`donut-slice tone-${f.tone}`}
+            cx="21"
+            cy="21"
+            r={RAIO}
+            fill="none"
+            strokeWidth="6"
+            strokeDasharray={`${f.pct} ${100 - f.pct}`}
+            strokeDashoffset={25 - f.inicio}
+          />
+        ))}
+        <text x="21" y="21.5" className="donut-total" textAnchor="middle">
+          {total}
+        </text>
+        <text x="21" y="26" className="donut-caption" textAnchor="middle">
+          {centerLabel}
+        </text>
+      </svg>
+
+      <ul className="legend">
+        {items.map((i) => (
+          <li key={i.key}>
+            <span className={`legend-dot tone-${i.tone}`} />
+            {i.label}: <strong>{i.value}</strong>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+
+
+================================================
+FILE: frontend/src/components/ui/Input.jsx
+================================================
+export function Input({ label, error, id, ...rest }) {
+  const inputId = id || rest.name
+  return (
+    <div className="field">
+      {label && <label htmlFor={inputId}>{label}</label>}
+      <input id={inputId} className={error ? 'has-error' : ''} {...rest} />
+      {error && <span className="field-error">{error}</span>}
+    </div>
+  )
+}
+
+export function Select({ label, error, id, options = [], placeholder, ...rest }) {
+  const inputId = id || rest.name
+  return (
+    <div className="field">
+      {label && <label htmlFor={inputId}>{label}</label>}
+      <select id={inputId} className={error ? 'has-error' : ''} {...rest}>
+        {placeholder && <option value="">{placeholder}</option>}
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      {error && <span className="field-error">{error}</span>}
+    </div>
+  )
+}
+
+export function Textarea({ label, error, id, ...rest }) {
+  const inputId = id || rest.name
+  return (
+    <div className="field">
+      {label && <label htmlFor={inputId}>{label}</label>}
+      <textarea id={inputId} rows={4} className={error ? 'has-error' : ''} {...rest} />
+      {error && <span className="field-error">{error}</span>}
+    </div>
+  )
+}
+
+
+
+================================================
+FILE: frontend/src/components/ui/Modal.jsx
+================================================
+import { useEffect } from 'react'
+
+export default function Modal({ open, title, onClose, children, footer }) {
+  useEffect(() => {
+    if (!open) return
+    const onKey = (e) => e.key === 'Escape' && onClose()
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [open, onClose])
+
+  if (!open) return null
+  return (
+    <div className="modal-backdrop" onMouseDown={onClose}>
+      <div className="modal" role="dialog" aria-modal="true" onMouseDown={(e) => e.stopPropagation()}>
+        <header className="modal-header">
+          <h3>{title}</h3>
+          <button className="modal-close" onClick={onClose} aria-label="Fechar">
+            ×
+          </button>
+        </header>
+        <div className="modal-body">{children}</div>
+        {footer && <footer className="modal-footer">{footer}</footer>}
+      </div>
+    </div>
+  )
+}
+
+
+
+================================================
+FILE: frontend/src/components/ui/StatCard.jsx
+================================================
+export default function StatCard({ label, value, hint }) {
+  return (
+    <div className="stat-card">
+      <div className="stat-label">{label}</div>
+      <div className="stat-value">{value}</div>
+      {hint && <small>{hint}</small>}
+    </div>
+  )
+}
+
+
+
+================================================
+FILE: frontend/src/components/ui/Table.jsx
+================================================
+/**
+ * columns: [{ key, header, render?(row) }]
+ */
+export default function Table({ columns, rows, rowKey = 'id', empty = 'Nenhum registro encontrado.' }) {
+  return (
+    <div className="table-wrap">
+      <table className="table">
+        <thead>
+          <tr>
+            {columns.map((c) => (
+              <th key={c.key}>{c.header}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.length === 0 ? (
+            <tr>
+              <td colSpan={columns.length} className="table-empty">
+                {empty}
+              </td>
+            </tr>
+          ) : (
+            rows.map((row) => (
+              <tr key={row[rowKey]}>
+                {columns.map((c) => (
+                  <td key={c.key}>{c.render ? c.render(row) : row[c.key]}</td>
+                ))}
+              </tr>
+            ))
+          )}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+
+
+================================================
+FILE: frontend/src/constants/index.js
+================================================
+export const ROLES = {
+  ADMIN: 'admin',
+  TECNICO: 'tecnico',
+  CLIENTE: 'cliente',
+}
+
+export const ROLE_LABELS = {
+  admin: 'Administrador',
+  tecnico: 'Técnico',
+  cliente: 'Cliente',
+}
+
+export const STATUS = {
+  aberto: { label: 'Aberto', tone: 'blue' },
+  em_andamento: { label: 'Em andamento', tone: 'yellow' },
+  aguardando: { label: 'Aguardando', tone: 'gray' },
+  resolvido: { label: 'Resolvido', tone: 'green' },
+  fechado: { label: 'Fechado', tone: 'dark' },
+}
+
+export const PRIORIDADES = {
+  baixa: { label: 'Baixa', tone: 'green' },
+  media: { label: 'Média', tone: 'yellow' },
+  alta: { label: 'Alta', tone: 'orange' },
+  critica: { label: 'Crítica', tone: 'red' },
+}
+
+
+
+================================================
+FILE: frontend/src/contexts/AuthContext.jsx
+================================================
+import { createContext, useContext, useState, useCallback, useMemo } from 'react'
+import * as authService from '../services/authService'
+import { TOKEN_KEY, USER_KEY } from '../services/api'
+
+const AuthContext = createContext(null)
+
+function loadUser() {
+  try {
+    const raw = localStorage.getItem(USER_KEY)
+    return raw && localStorage.getItem(TOKEN_KEY) ? JSON.parse(raw) : null
+  } catch {
+    return null
+  }
+}
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(loadUser)
+
+  const login = useCallback(async (email, senha) => {
+    const { token, user: u } = await authService.login(email, senha)
+    localStorage.setItem(TOKEN_KEY, token)
+    localStorage.setItem(USER_KEY, JSON.stringify(u))
+    setUser(u)
+    return u
+  }, [])
+
+  const logout = useCallback(() => {
+    localStorage.removeItem(TOKEN_KEY)
+    localStorage.removeItem(USER_KEY)
+    setUser(null)
+  }, [])
+
+  const value = useMemo(() => ({ user, login, logout }), [user, login, logout])
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext)
+  if (!ctx) throw new Error('useAuth deve ser usado dentro de AuthProvider')
+  return ctx
+}
+
+
+
+================================================
+FILE: frontend/src/pages/Dashboard.jsx
+================================================
+import { useCallback, useEffect, useState } from 'react'
+import { getDashboard } from '../services/dashboardService'
+import { getErrorMessage } from '../services/api'
+import { STATUS, PRIORIDADES } from '../constants'
+import Button from '../components/ui/Button'
+import StatCard from '../components/ui/StatCard'
+import BarChart from '../components/ui/BarChart'
+import DonutChart from '../components/ui/DonutChart'
+
+const toItems = (constantes, totais = {}) =>
+  Object.entries(constantes).map(([key, c]) => ({
+    key,
+    label: c.label,
+    tone: c.tone,
+    value: totais[key] ?? 0,
+  }))
+
+function formatDuration(horas) {
+  if (horas == null) return '-'
+  const minutos = Math.round(horas * 60)
+  if (minutos < 60) return `${minutos} min`
+  if (minutos < 60 * 24) {
+    const h = Math.floor(minutos / 60)
+    const m = minutos % 60
+    return m ? `${h} h ${m} min` : `${h} h`
+  }
+  const d = Math.floor(minutos / (60 * 24))
+  const h = Math.round((minutos % (60 * 24)) / 60)
+  return h ? `${d} d ${h} h` : `${d} d`
+}
+
+export default function Dashboard({ title = 'Dashboard', totalLabel = 'Total de chamados' }) {
+  const [data, setData] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      setData(await getDashboard())
+    } catch (err) {
+      setError(getErrorMessage(err, 'Não foi possível carregar o dashboard.'))
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const statusItems = data ? toItems(STATUS, data.porStatus) : []
+  const prioridadeItems = data ? toItems(PRIORIDADES, data.porPrioridade) : []
+
+  const total = statusItems.reduce((soma, i) => soma + i.value, 0)
+  const abertos = data?.porStatus?.aberto ?? 0
+  const concluidos = (data?.porStatus?.resolvido ?? 0) + (data?.porStatus?.fechado ?? 0)
+
+  const categoriaItems = data
+    ? (data.porCategoria || [])
+        .map((c) => ({ key: c.id ?? c.nome, label: c.nome, value: c.total }))
+        .sort((a, b) => b.value - a.value)
+    : []
+
+  return (
+    <>
+      <div className="page-header">
+        <h1 className="page-title">{title}</h1>
+        <Button variant="secondary" onClick={load} loading={loading}>
+          Atualizar
+        </Button>
+      </div>
+
+      {error && <div className="alert alert-error">{error}</div>}
+      {loading && !data && <p className="muted">Carregando...</p>}
+
+      {data && (
+        <>
+          <div className="stat-grid">
+            <StatCard label={totalLabel} value={total} />
+            <StatCard label="Abertos" value={abertos} />
+            <StatCard label="Resolvidos / fechados" value={concluidos} />
+            <StatCard
+              label="Tempo médio de atendimento"
+              value={formatDuration(data.tempoMedioAtendimentoHoras)}
+              hint="Da abertura até a resolução"
+            />
+          </div>
+
+          <div className="chart-grid">
+            <section className="chart-card">
+              <h2>Chamados por status</h2>
+              <DonutChart items={statusItems} />
+            </section>
+
+            <section className="chart-card">
+              <h2>Chamados por prioridade</h2>
+              <BarChart items={prioridadeItems} />
+            </section>
+
+            <section className="chart-card wide">
+              <h2>Chamados por categoria</h2>
+              <BarChart items={categoriaItems} empty="Nenhum chamado por categoria ainda." />
+            </section>
+          </div>
+        </>
+      )}
+    </>
+  )
+}
+
+
+
+================================================
+FILE: frontend/src/pages/Forbidden.jsx
+================================================
+import { Link } from 'react-router-dom'
+
+export default function Forbidden() {
+  return (
+    <>
+      <h1>Acesso negado</h1>
+      <p>Você não tem permissão para acessar esta página.</p>
+      <Link to="/">Voltar</Link>
+    </>
+  )
+}
+
+
+
+================================================
+FILE: frontend/src/pages/Login.jsx
+================================================
+import { useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useAuth } from '../contexts/AuthContext'
+import { getErrorMessage } from '../services/api'
+import { Input } from '../components/ui/Input'
+import Button from '../components/ui/Button'
+
+export default function Login() {
+  const { login } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [form, setForm] = useState({ email: '', senha: '' })
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
+
+  async function onSubmit(e) {
+    e.preventDefault()
+    setError('')
+    setLoading(true)
+    try {
+      await login(form.email, form.senha)
+      navigate(location.state?.from?.pathname || '/', { replace: true })
+    } catch (err) {
+      setError(getErrorMessage(err, 'E-mail ou senha inválidos.'))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="auth-page">
+      <form className="auth-card" onSubmit={onSubmit}>
+        <h1>Entrar</h1>
+        <p className="muted">Acesse o sistema de chamados de suporte.</p>
+        {error && <div className="alert alert-error">{error}</div>}
+        <Input label="E-mail" name="email" type="email" value={form.email} onChange={onChange} required autoFocus />
+        <Input label="Senha" name="senha" type="password" value={form.senha} onChange={onChange} required />
+        <Button type="submit" loading={loading}>
+          Entrar
+        </Button>
+        <p className="auth-footer">
+          Não tem conta? <Link to="/cadastro">Cadastre-se</Link>
+        </p>
+      </form>
+    </div>
+  )
+}
+
+
+
+================================================
+FILE: frontend/src/pages/NotFound.jsx
+================================================
+import { Link } from 'react-router-dom'
+
+export default function NotFound() {
+  return (
+    <>
+      <h1>Página não encontrada</h1>
+      <p>Esta página não existe ou ainda não foi implementada.</p>
+      <Link to="/">Voltar</Link>
+    </>
+  )
+}
+
+
+
+================================================
+FILE: frontend/src/pages/Register.jsx
+================================================
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { register } from '../services/authService'
+import { getErrorMessage } from '../services/api'
+import { Input } from '../components/ui/Input'
+import Button from '../components/ui/Button'
+
+export default function Register() {
+  const navigate = useNavigate()
+  const [form, setForm] = useState({ nome: '', email: '', senha: '', confirmar: '' })
+  const [error, setError] = useState('')
+  const [loading, setLoading] = useState(false)
+
+  const onChange = (e) => setForm({ ...form, [e.target.name]: e.target.value })
+
+  async function onSubmit(e) {
+    e.preventDefault()
+    setError('')
+    if (form.senha.length < 6) return setError('A senha deve ter ao menos 6 caracteres.')
+    if (form.senha !== form.confirmar) return setError('As senhas não conferem.')
+
+    setLoading(true)
+    try {
+      // Cadastro público cria sempre um usuário "cliente"; técnicos/admins são criados pelo administrador
+      await register({ nome: form.nome, email: form.email, senha: form.senha })
+      navigate('/login', { replace: true })
+    } catch (err) {
+      setError(getErrorMessage(err, 'Não foi possível concluir o cadastro.'))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <div className="auth-page">
+      <form className="auth-card" onSubmit={onSubmit}>
+        <h1>Criar conta</h1>
+        <p className="muted">Cadastre-se para abrir e acompanhar chamados.</p>
+        {error && <div className="alert alert-error">{error}</div>}
+        <Input label="Nome" name="nome" value={form.nome} onChange={onChange} required autoFocus />
+        <Input label="E-mail" name="email" type="email" value={form.email} onChange={onChange} required />
+        <Input label="Senha" name="senha" type="password" value={form.senha} onChange={onChange} required />
+        <Input
+          label="Confirmar senha"
+          name="confirmar"
+          type="password"
+          value={form.confirmar}
+          onChange={onChange}
+          required
+        />
+        <Button type="submit" loading={loading}>
+          Cadastrar
+        </Button>
+        <p className="auth-footer">
+          Já tem conta? <Link to="/login">Entrar</Link>
+        </p>
+      </form>
+    </div>
+  )
+}
+
+
+
+================================================
+FILE: frontend/src/pages/admin/Categories.jsx
+================================================
+import { useCallback, useEffect, useState } from 'react'
+import { listCategories, createCategory, updateCategory, deleteCategory } from '../../services/categoryService'
+import { getErrorMessage } from '../../services/api'
+import Table from '../../components/ui/Table'
+import Modal from '../../components/ui/Modal'
+import Button from '../../components/ui/Button'
+import { Input, Textarea } from '../../components/ui/Input'
+
+const EMPTY = { nome: '', descricao: '' }
+
+export default function Categories() {
+  const [items, setItems] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [modal, setModal] = useState(null)
+  const [formError, setFormError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [toDelete, setToDelete] = useState(null)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      setItems(await listCategories())
+    } catch (err) {
+      setError(getErrorMessage(err, 'Não foi possível carregar as categorias.'))
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const openNew = () => {
+    setFormError('')
+    setModal({ ...EMPTY })
+  }
+  const openEdit = (c) => {
+    setFormError('')
+    setModal({ id: c.id, nome: c.nome, descricao: c.descricao || '' })
+  }
+  const onChange = (e) => setModal({ ...modal, [e.target.name]: e.target.value })
+
+  async function save(e) {
+    e.preventDefault()
+    setFormError('')
+    setSaving(true)
+    try {
+      const { id, ...data } = modal
+      if (id) await updateCategory(id, data)
+      else await createCategory(data)
+      setModal(null)
+      load()
+    } catch (err) {
+      setFormError(getErrorMessage(err, 'Não foi possível salvar a categoria.'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function confirmDelete() {
+    try {
+      await deleteCategory(toDelete.id)
+      setToDelete(null)
+      load()
+    } catch (err) {
+      setToDelete(null)
+      setError(getErrorMessage(err, 'Não foi possível excluir a categoria (ela pode estar em uso).'))
+    }
+  }
+
+  const columns = [
+    { key: 'nome', header: 'Nome' },
+    { key: 'descricao', header: 'Descrição', render: (c) => c.descricao || '—' },
+    {
+      key: 'acoes',
+      header: 'Ações',
+      render: (c) => (
+        <div className="row-actions">
+          <Button variant="secondary" onClick={() => openEdit(c)}>
+            Editar
+          </Button>
+          <Button variant="danger" onClick={() => setToDelete(c)}>
+            Excluir
+          </Button>
+        </div>
+      ),
+    },
+  ]
+
+  return (
+    <>
+      <div className="page-header">
+        <h1 className="page-title">Categorias</h1>
+        <Button onClick={openNew}>Nova categoria</Button>
+      </div>
+
+      {error && <div className="alert alert-error">{error}</div>}
+      {loading ? <p className="muted">Carregando...</p> : <Table columns={columns} rows={items} />}
+
+      <Modal
+        open={!!modal}
+        title={modal?.id ? 'Editar categoria' : 'Nova categoria'}
+        onClose={() => setModal(null)}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setModal(null)}>
+              Cancelar
+            </Button>
+            <Button type="submit" form="category-form" loading={saving}>
+              Salvar
+            </Button>
+          </>
+        }
+      >
+        {modal && (
+          <form id="category-form" onSubmit={save}>
+            {formError && <div className="alert alert-error">{formError}</div>}
+            <Input label="Nome" name="nome" value={modal.nome} onChange={onChange} required />
+            <Textarea label="Descrição" name="descricao" value={modal.descricao} onChange={onChange} />
+          </form>
+        )}
+      </Modal>
+
+      <Modal
+        open={!!toDelete}
+        title="Excluir categoria"
+        onClose={() => setToDelete(null)}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setToDelete(null)}>
+              Cancelar
+            </Button>
+            <Button variant="danger" onClick={confirmDelete}>
+              Excluir
+            </Button>
+          </>
+        }
+      >
+        Deseja realmente excluir <strong>{toDelete?.nome}</strong>?
+      </Modal>
+    </>
+  )
+}
+
+
+
+================================================
+FILE: frontend/src/pages/admin/Users.jsx
+================================================
+import { useCallback, useEffect, useState } from 'react'
+import { listUsers, createUser, updateUser, deleteUser } from '../../services/userService'
+import { getErrorMessage } from '../../services/api'
+import { ROLES, ROLE_LABELS } from '../../constants'
+import { useAuth } from '../../contexts/AuthContext'
+import Table from '../../components/ui/Table'
+import Modal from '../../components/ui/Modal'
+import Button from '../../components/ui/Button'
+import { Input, Select } from '../../components/ui/Input'
+import { RoleBadge } from '../../components/ui/Badge'
+
+const EMPTY = { nome: '', email: '', perfil: ROLES.CLIENTE, senha: '' }
+const ROLE_OPTIONS = Object.values(ROLES).map((r) => ({ value: r, label: ROLE_LABELS[r] }))
+
+export default function Users() {
+  const { user: me } = useAuth()
+  const [users, setUsers] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [modal, setModal] = useState(null) // null | { id?, ...campos }
+  const [formError, setFormError] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [toDelete, setToDelete] = useState(null)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      setUsers(await listUsers())
+    } catch (err) {
+      setError(getErrorMessage(err, 'Não foi possível carregar os usuários.'))
+    } finally {
+      setLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    load()
+  }, [load])
+
+  const openNew = () => {
+    setFormError('')
+    setModal({ ...EMPTY })
+  }
+  const openEdit = (u) => {
+    setFormError('')
+    setModal({ id: u.id, nome: u.nome, email: u.email, perfil: u.perfil, senha: '' })
+  }
+  const onChange = (e) => setModal({ ...modal, [e.target.name]: e.target.value })
+
+  async function save(e) {
+    e.preventDefault()
+    setFormError('')
+    setSaving(true)
+    try {
+      const { id, ...data } = modal
+      if (id && !data.senha) delete data.senha // não altera a senha se vazia
+      if (id) await updateUser(id, data)
+      else await createUser(data)
+      setModal(null)
+      load()
+    } catch (err) {
+      setFormError(getErrorMessage(err, 'Não foi possível salvar o usuário.'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function confirmDelete() {
+    try {
+      await deleteUser(toDelete.id)
+      setToDelete(null)
+      load()
+    } catch (err) {
+      setToDelete(null)
+      setError(getErrorMessage(err, 'Não foi possível excluir o usuário.'))
+    }
+  }
+
+  const columns = [
+    { key: 'nome', header: 'Nome' },
+    { key: 'email', header: 'E-mail' },
+    { key: 'perfil', header: 'Perfil', render: (u) => <RoleBadge perfil={u.perfil} /> },
+    {
+      key: 'acoes',
+      header: 'Ações',
+      render: (u) => (
+        <div className="row-actions">
+          <Button variant="secondary" onClick={() => openEdit(u)}>
+            Editar
+          </Button>
+          <Button variant="danger" disabled={u.id === me.id} onClick={() => setToDelete(u)}>
+            Excluir
+          </Button>
+        </div>
+      ),
+    },
+  ]
+
+  return (
+    <>
+      <div className="page-header">
+        <h1 className="page-title">Usuários</h1>
+        <Button onClick={openNew}>Novo usuário</Button>
+      </div>
+
+      {error && <div className="alert alert-error">{error}</div>}
+      {loading ? <p className="muted">Carregando...</p> : <Table columns={columns} rows={users} />}
+
+      <Modal
+        open={!!modal}
+        title={modal?.id ? 'Editar usuário' : 'Novo usuário'}
+        onClose={() => setModal(null)}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setModal(null)}>
+              Cancelar
+            </Button>
+            <Button type="submit" form="user-form" loading={saving}>
+              Salvar
+            </Button>
+          </>
+        }
+      >
+        {modal && (
+          <form id="user-form" onSubmit={save}>
+            {formError && <div className="alert alert-error">{formError}</div>}
+            <Input label="Nome" name="nome" value={modal.nome} onChange={onChange} required />
+            <Input label="E-mail" name="email" type="email" value={modal.email} onChange={onChange} required />
+            <Select label="Perfil" name="perfil" value={modal.perfil} onChange={onChange} options={ROLE_OPTIONS} />
+            <Input
+              label={modal.id ? 'Nova senha (deixe em branco para manter)' : 'Senha'}
+              name="senha"
+              type="password"
+              value={modal.senha}
+              onChange={onChange}
+              required={!modal.id}
+              minLength={6}
+            />
+          </form>
+        )}
+      </Modal>
+
+      <Modal
+        open={!!toDelete}
+        title="Excluir usuário"
+        onClose={() => setToDelete(null)}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setToDelete(null)}>
+              Cancelar
+            </Button>
+            <Button variant="danger" onClick={confirmDelete}>
+              Excluir
+            </Button>
+          </>
+        }
+      >
+        Deseja realmente excluir <strong>{toDelete?.nome}</strong>?
+      </Modal>
+    </>
+  )
+}
+
+
+
+================================================
+FILE: frontend/src/pages/tickets/NewTicket.jsx
+================================================
+import { useEffect, useState } from 'react'
+import { listCategories } from '../../services/categoryService'
+import { createTicket } from '../../services/ticketService'
+import { getErrorMessage } from '../../services/api'
+import { PRIORIDADES } from '../../constants'
+import Button from '../../components/ui/Button'
+import { Input, Select, Textarea } from '../../components/ui/Input'
+import { useNavigate } from 'react-router-dom'
+
+const EMPTY = {
+  titulo: '',
+  descricao: '',
+  categoriaId: '',
+  prioridade: 'media',
+}
+
+const PRIORIDADE_OPTIONS = Object.entries(PRIORIDADES).map(([value, p]) => ({ value, label: p.label }))
+
+function validate(form) {
+  const errors = {}
+  if (form.titulo.trim().length < 3) errors.titulo = 'O título deve ter pelo menos 3 caracteres'
+  if (form.descricao.trim().length < 10) errors.descricao = 'A descrição deve ter pelo menos 10 caracteres'
+  if (!form.categoriaId) errors.categoriaId = 'Selecione uma categoria'
+  if (!form.prioridade) errors.prioridade = 'Selecione uma prioridade'
+  return errors
+}
+
+export default function NewTicket() {
+  const navigate = useNavigate()
+  const [form, setForm] = useState(EMPTY)
+  const [errors, setErrors] = useState({})
+  const [categories, setCategories] = useState([])
+  const [loadingCategories, setLoadingCategories] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const [submitError, setSubmitError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    async function load() {
+      try {
+        setCategories(await listCategories())
+      } catch (err) {
+        setLoadError(getErrorMessage(err, 'Não foi possível carregar as categorias'))
+      } finally {
+        setLoadingCategories(false)
+      }
+    }
+    load()
+  }, [])
+
+  const categoryOptions = categories.map((c) => ({ value: c.id, label: c.nome }))
+
+  function onChange(e) {
+    const { name, value } = e.target
+    setForm((f) => ({ ...f, [name]: value }))
+    setErrors((prev) => ({ ...prev, [name]: undefined }))
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault()
+    setSubmitError('')
+
+    const found = validate(form)
+    setErrors(found)
+    if (Object.keys(found).length > 0) return
+    const categoria = categories.find((c) => String(c.id) === String(form.categoriaId))
+
+    setSaving(true)
+    try {
+      await createTicket({
+        titulo: form.titulo.trim(),
+        descricao: form.descricao.trim(),
+        categoriaId: categoria.id,
+        prioridade: form.prioridade,
+      })
+      navigate('/chamados', { state: { flash: 'Chamado aberto com sucesso!' } })
+    } catch (err) {
+      setSubmitError(getErrorMessage(err, 'Não foi possível abrir o chamado.'))
+      setSaving(false)
+    }
+  }
+
+  const semCategorias = !loadingCategories && !loadError && categories.length === 0
+
+  return (
+    <>
+      <div className="page-header">
+        <h1 className="page-title">Abrir novo chamado</h1>
+      </div>
+
+      <form className="form-card" onSubmit={handleSubmit} noValidate>
+        {submitError && <div className="alert alert-error">{submitError}</div>}
+        {semCategorias && <div className="alert alert-error">Nenhuma categoria cadastrada.</div>}
+
+        <Input
+          label="Título"
+          name="titulo"
+          value={form.titulo}
+          onChange={onChange}
+          error={errors.titulo}
+          maxLength={120}
+          placeholder="Digite o título do chamado"
+        />
+
+        <Textarea
+          label="Descrição"
+          name="descricao"
+          value={form.descricao}
+          onChange={onChange}
+          error={errors.descricao}
+          rows={6}
+          placeholder="Digite a descrição do chamado"
+        />
+
+        <Select
+          label="Categoria"
+          name="categoriaId"
+          value={form.categoriaId}
+          onChange={onChange}
+          error={errors.categoriaId}
+          options={categoryOptions}
+          placeholder={loadingCategories ? 'Carregando categorias...' : 'Selecione uma categoria'}
+          disabled={loadingCategories || categories.length === 0}
+        />
+
+        <Select
+          label="Prioridade"
+          name="prioridade"
+          value={form.prioridade}
+          onChange={onChange}
+          error={errors.prioridade}
+          options={PRIORIDADE_OPTIONS}
+          placeholder="Selecione a prioridade"
+        />
+
+        <div className="form-actions">
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => {
+              setForm(EMPTY)
+              setErrors({})
+              setSubmitError('')
+            }}
+          >
+            Limpar
+          </Button>
+          <Button type="submit" loading={saving} disabled={loadingCategories || categories.length === 0}>
+            Abrir chamado
+          </Button>
+        </div>
+      </form>
+    </>
+  )
+}
+
+
+
+================================================
+FILE: frontend/src/pages/tickets/TicketDetail.jsx
+================================================
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { useAuth } from '../../contexts/AuthContext'
+import {
+  getTicket,
+  changeStatus,
+  changePriority,
+  addComment,
+  uploadAttachment,
+  openAttachment,
+  downloadAttachment,
+} from '../../services/ticketService'
+import { getErrorMessage } from '../../services/api'
+import { STATUS, PRIORIDADES } from '../../constants'
+import Button from '../../components/ui/Button'
+import { Select, Textarea } from '../../components/ui/Input'
+import { StatusBadge, PriorityBadge, RoleBadge } from '../../components/ui/Badge'
+
+const PRIORIDADE_OPTIONS = Object.entries(PRIORIDADES).map(([value, p]) => ({ value, label: p.label }))
+
+// Data no formato "13/11/2026 às 08:30"
+const formatarData = (iso) => {
+  const d = new Date(iso)
+  return d.toLocaleDateString('pt-BR') + ' às ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+}
+
+// Tamanho em bytes para "420.0 KB" ou "1.2 MB"
+const formatarTamanho = (bytes) =>
+  bytes < 1024 * 1024 ? (bytes / 1024).toFixed(1) + ' KB' : (bytes / 1024 / 1024).toFixed(1) + ' MB'
+
+// Texto do botão conforme o destino, o status atual e quem está logado
+function rotuloAcao(destino, chamado, perfil) {
+  switch (destino) {
+    case 'em_andamento':
+      return chamado.status === 'aberto' ? 'Iniciar atendimento' : 'Retomar atendimento'
+    case 'aguardando':
+      return 'Aguardar retorno'
+    case 'resolvido':
+      return 'Marcar como resolvido'
+    case 'fechado':
+      return perfil === 'cliente' ? 'Confirmar solução e fechar' : 'Encerrar chamado'
+    case 'aberto':
+      return perfil === 'cliente' ? 'Problema persiste (reabrir)' : 'Reabrir chamado'
+    default:
+      return STATUS[destino]?.label || destino
+  }
+}
+
+// Reabrir e aguardar são ações secundárias; as que fazem o chamado avançar ficam em destaque
+const varianteAcao = (destino) => (destino === 'aberto' || destino === 'aguardando' ? 'secondary' : 'primary')
+
+export default function TicketDetail() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const { user } = useAuth()
+  const inputArquivo = useRef(null)
+
+  // Chamado completo vindo da API: dados + proximosStatus + comentarios + anexos + historico
+  const [chamado, setChamado] = useState(null)
+  const [carregando, setCarregando] = useState(true)
+  const [erro, setErro] = useState('')
+  const [salvando, setSalvando] = useState(false)
+  const [novoComentario, setNovoComentario] = useState('')
+
+  const carregar = useCallback(async () => {
+    setCarregando(true)
+    setErro('')
+    try {
+      setChamado(await getTicket(id))
+    } catch (err) {
+      setErro(getErrorMessage(err, 'Não foi possível carregar o chamado.'))
+    } finally {
+      setCarregando(false)
+    }
+  }, [id])
+
+  useEffect(() => {
+    carregar()
+  }, [carregar])
+
+  // Roda uma ação na API, mostra o erro (se houver) e trava os botões enquanto isso
+  const executar = async (acao) => {
+    setSalvando(true)
+    setErro('')
+    try {
+      await acao()
+    } catch (err) {
+      setErro(getErrorMessage(err, 'Não foi possível concluir a ação.'))
+    } finally {
+      setSalvando(false)
+    }
+  }
+
+  if (carregando && !chamado) return <p className="muted">Carregando...</p>
+  if (!chamado) {
+    return (
+      <>
+        <div className="page-header">
+          <h1 className="page-title">Chamado</h1>
+          <Button variant="secondary" onClick={() => navigate(-1)}>
+            Voltar
+          </Button>
+        </div>
+        <div className="alert alert-error">{erro}</div>
+      </>
+    )
+  }
+
+  // O que a tela mostra para quem está logado. As regras de verdade ficam na API:
+  // aqui só escondemos o que ela recusaria.
+  const perfil = user.perfil
+  const ehSuporte = perfil === 'tecnico' || perfil === 'admin'
+  const comOutroTecnico = perfil === 'tecnico' && chamado.tecnico && chamado.tecnico.id !== user.id
+  const fechado = chamado.status === 'fechado'
+  const podeParticipar = !fechado && !comOutroTecnico // comentar e anexar
+  const podeMudarPrioridade = ehSuporte && podeParticipar
+
+  const handleAlterarStatus = (novoStatus) =>
+    executar(async () => setChamado(await changeStatus(chamado.id, novoStatus)))
+
+  const handleAlterarPrioridade = (e) =>
+    executar(async () => setChamado(await changePriority(chamado.id, e.target.value)))
+
+  const handleUploadAnexo = (e) => {
+    const arquivo = e.target.files[0]
+    e.target.value = '' // permite escolher o mesmo arquivo de novo
+    if (!arquivo) return
+    // Depois do envio, recarrega para o anexo e o registro no histórico aparecerem
+    executar(async () => {
+      await uploadAttachment(chamado.id, arquivo)
+      setChamado(await getTicket(chamado.id))
+    })
+  }
+
+  const handleEnviarComentario = (e) => {
+    e.preventDefault()
+    if (!novoComentario.trim()) return
+    executar(async () => {
+      const comentario = await addComment(chamado.id, novoComentario)
+      setChamado((prev) => ({ ...prev, comentarios: [...prev.comentarios, comentario] }))
+      setNovoComentario('')
+    })
+  }
+
+  const handleAbrirAnexo = (anexo, baixar) =>
+    (baixar ? downloadAttachment(anexo) : openAttachment(anexo)).catch((err) =>
+      setErro(getErrorMessage(err, 'Não foi possível abrir o anexo.')),
+    )
+
+  return (
+    <>
+      <div className="page-header">
+        <h1 className="page-title">
+          Chamado #{chamado.id}: {chamado.titulo}
+        </h1>
+        <Button variant="secondary" onClick={() => navigate(-1)}>
+          Voltar
+        </Button>
+      </div>
+
+      {erro && (
+        <div className="alert alert-error" role="alert">
+          {erro}
+        </div>
+      )}
+
+      <div className="detail-grid">
+        {/* Coluna principal: descrição e conversa */}
+        <div>
+          <section className="card" aria-labelledby="titulo-descricao">
+            <h2 id="titulo-descricao">Descrição</h2>
+            <p className="text-block">{chamado.descricao}</p>
+          </section>
+
+          <section className="card" aria-labelledby="titulo-comentarios">
+            <h2 id="titulo-comentarios">Comentários ({chamado.comentarios.length})</h2>
+
+            {chamado.comentarios.length === 0 ? (
+              <p className="muted">Nenhum comentário ainda.</p>
+            ) : (
+              <ul className="comment-list">
+                {chamado.comentarios.map((c) => (
+                  <li key={c.id} className={c.autor.perfil !== 'cliente' ? 'suporte' : ''}>
+                    <div className="comment-header">
+                      <span>
+                        <strong>{c.autor.nome}</strong> <RoleBadge perfil={c.autor.perfil} />
+                      </span>
+                      <time dateTime={c.criadoEm}>{formatarData(c.criadoEm)}</time>
+                    </div>
+                    <p>{c.mensagem}</p>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {podeParticipar && (
+              <form onSubmit={handleEnviarComentario}>
+                <Textarea
+                  label="Novo comentário"
+                  name="comentario"
+                  rows={3}
+                  value={novoComentario}
+                  onChange={(e) => setNovoComentario(e.target.value)}
+                />
+                <div className="form-actions">
+                  <Button type="submit" disabled={salvando || !novoComentario.trim()}>
+                    Enviar comentário
+                  </Button>
+                </div>
+              </form>
+            )}
+          </section>
+        </div>
+
+        {/* Coluna lateral: dados, ações, anexos e histórico */}
+        <div>
+          <section className="card" aria-labelledby="titulo-informacoes">
+            <h2 id="titulo-informacoes">Informações</h2>
+            <dl className="info-list">
+              <dt>Status</dt>
+              <dd>
+                <StatusBadge status={chamado.status} />
+              </dd>
+              {!podeMudarPrioridade && (
+                <>
+                  <dt>Prioridade</dt>
+                  <dd>
+                    <PriorityBadge prioridade={chamado.prioridade} />
+                  </dd>
+                </>
+              )}
+              <dt>Categoria</dt>
+              <dd>{chamado.categoria?.nome || '-'}</dd>
+              <dt>Cliente</dt>
+              <dd>{chamado.cliente?.nome || '-'}</dd>
+              <dt>Técnico</dt>
+              <dd>{chamado.tecnico?.nome || 'Não atribuído'}</dd>
+              <dt>Aberto em</dt>
+              <dd>{formatarData(chamado.criadoEm)}</dd>
+              {chamado.resolvidoEm && (
+                <>
+                  <dt>Resolvido em</dt>
+                  <dd>{formatarData(chamado.resolvidoEm)}</dd>
+                </>
+              )}
+            </dl>
+
+            {podeMudarPrioridade && (
+              <Select
+                label="Prioridade"
+                name="prioridade"
+                value={chamado.prioridade}
+                onChange={handleAlterarPrioridade}
+                options={PRIORIDADE_OPTIONS}
+                disabled={salvando}
+              />
+            )}
+          </section>
+
+          {/* Os botões vêm da lista proximosStatus calculada pela API */}
+          <section className="card" aria-labelledby="titulo-acoes">
+            <h2 id="titulo-acoes">Ações</h2>
+            {chamado.proximosStatus.length > 0 ? (
+              <div className="actions">
+                {chamado.proximosStatus.map((destino) => (
+                  <Button
+                    key={destino}
+                    variant={varianteAcao(destino)}
+                    onClick={() => handleAlterarStatus(destino)}
+                    disabled={salvando}
+                  >
+                    {rotuloAcao(destino, chamado, perfil)}
+                  </Button>
+                ))}
+              </div>
+            ) : (
+              <p className="muted">
+                {fechado
+                  ? 'Este chamado já foi finalizado.'
+                  : comOutroTecnico
+                    ? `Este chamado está sendo atendido por ${chamado.tecnico.nome}.`
+                    : 'Aguardando atendimento do suporte.'}
+              </p>
+            )}
+          </section>
+
+          <section className="card" aria-labelledby="titulo-anexos">
+            <h2 id="titulo-anexos">Anexos ({chamado.anexos.length})</h2>
+
+            {chamado.anexos.length === 0 ? (
+              <p className="muted">Nenhum anexo enviado.</p>
+            ) : (
+              <ul className="file-list">
+                {chamado.anexos.map((anexo) => (
+                  <li key={anexo.id}>
+                    <div>
+                      <strong>{anexo.nome}</strong>
+                      <div className="muted">
+                        {formatarTamanho(anexo.tamanho)} · {anexo.enviadoPor.nome}
+                      </div>
+                    </div>
+                    <div className="row-actions">
+                      <Button
+                        variant="secondary"
+                        onClick={() => handleAbrirAnexo(anexo, false)}
+                        aria-label={`Visualizar ${anexo.nome}`}
+                      >
+                        Visualizar
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        onClick={() => handleAbrirAnexo(anexo, true)}
+                        aria-label={`Baixar ${anexo.nome}`}
+                      >
+                        Baixar
+                      </Button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {podeParticipar && (
+              <>
+                {/* O input fica escondido; o botão (alcançável pelo teclado) abre a janela de arquivos */}
+                <input
+                  ref={inputArquivo}
+                  type="file"
+                  accept="image/png,image/jpeg,image/gif,image/webp,application/pdf"
+                  onChange={handleUploadAnexo}
+                  hidden
+                />
+                <Button variant="secondary" onClick={() => inputArquivo.current.click()} loading={salvando}>
+                  Anexar arquivo
+                </Button>
+                <p className="muted hint">Imagem (PNG, JPG, GIF, WEBP) ou PDF, até 5 MB.</p>
+              </>
+            )}
+          </section>
+
+          <section className="card" aria-labelledby="titulo-historico">
+            <h2 id="titulo-historico">Histórico</h2>
+            <ol className="timeline">
+              {chamado.historico.map((item) => (
+                <li key={item.id}>
+                  <strong>{item.descricao}</strong>
+                  <div className="muted">
+                    {item.usuario.nome} · <time dateTime={item.criadoEm}>{formatarData(item.criadoEm)}</time>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
+      </div>
+    </>
+  )
+}
+
+
+
+================================================
+FILE: frontend/src/pages/tickets/TicketList.jsx
+================================================
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { listTickets } from '../../services/ticketService'
+import { listCategories } from '../../services/categoryService'
+import { getErrorMessage } from '../../services/api'
+import { STATUS, PRIORIDADES } from '../../constants'
+import Table from '../../components/ui/Table'
+import Button from '../../components/ui/Button'
+import { Input, Select } from '../../components/ui/Input'
+import { StatusBadge, PriorityBadge } from '../../components/ui/Badge'
+
+const EMPTY_FILTERS = {
+  busca: '',
+  status: '',
+  prioridade: '',
+  categoriaId: '',
+}
+
+const toOptions = (obj) => Object.entries(obj).map(([value, o]) => ({ value, label: o.label }))
+const STATUS_OPTIONS = toOptions(STATUS)
+const PRIORIDADE_OPTIONS = toOptions(PRIORIDADES)
+
+const formatDate = (iso) =>
+  iso ? new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '-'
+
+export default function TicketList({ title, emptyMessage, showClient = false, canCreate = false, onlyMine = false }) {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const [flash] = useState(location.state?.flash)
+
+  useEffect(() => {
+    if (location.state?.flash) navigate(location.pathname, { replace: true, state: null })
+  }, [location.pathname, location.state, navigate])
+
+  const [filters, setFilters] = useState(EMPTY_FILTERS)
+  const [busca, setBusca] = useState('')
+  const [tickets, setTickets] = useState([])
+  const [categories, setCategories] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
+  useEffect(() => {
+    listCategories()
+      .then(setCategories)
+      .catch(() => [])
+  }, [])
+
+  useEffect(() => {
+    const t = setTimeout(() => setBusca(filters.busca.trim()), 400)
+    return () => clearTimeout(t)
+  }, [filters.busca])
+  useEffect(() => {
+    let cancelled = false
+
+    async function load() {
+      setLoading(true)
+      setError('')
+      try {
+        const params = {}
+        if (busca) params.busca = busca
+        if (filters.status) params.status = filters.status
+        if (filters.prioridade) params.prioridade = filters.prioridade
+        if (filters.categoriaId) params.categoriaId = filters.categoriaId
+        if (onlyMine) params.atribuidos = true
+        const data = await listTickets(params)
+        if (!cancelled) setTickets(data)
+      } catch (err) {
+        if (!cancelled) setError(getErrorMessage(err, 'Não foi possível carregar os chamados.'))
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+
+    load()
+    return () => {
+      cancelled = true
+    }
+  }, [busca, filters.status, filters.prioridade, filters.categoriaId, onlyMine])
+
+  const hasFilters = Object.values(filters).some(Boolean)
+
+  const onChange = (e) => setFilters((f) => ({ ...f, [e.target.name]: e.target.value }))
+  const clearFilters = () => {
+    setFilters(EMPTY_FILTERS)
+    setBusca('')
+  }
+
+  const columns = [
+    { key: 'id', header: '#' },
+    { key: 'titulo', header: 'Titulo', render: (t) => <Link to={`/chamados/${t.id}`}>{t.titulo}</Link> },
+    { key: 'categoria', header: 'Categoria', render: (t) => t.categoria?.nome || '-' },
+    { key: 'status', header: 'Status', render: (t) => <StatusBadge status={t.status} /> },
+    { key: 'prioridade', header: 'Prioridade', render: (t) => <PriorityBadge prioridade={t.prioridade} /> },
+    ...(showClient ? [{ key: 'cliente', header: 'Cliente', render: (t) => t.cliente?.nome || '—' }] : []),
+    { key: 'criadoEm', header: 'Aberto em', render: (t) => formatDate(t.criadoEm) },
+  ]
+
+  return (
+    <>
+      <div className="page-header">
+        <h1 className="page-title">{title}</h1>
+        {canCreate && <Button onClick={() => navigate('/chamados/novo')}>Novo chamado</Button>}
+      </div>
+
+      {flash && <div className="alert alert-success">{flash}</div>}
+      {error && <div className="alert alert-error">{error}</div>}
+
+      <div className="filters">
+        <Input
+          label="Buscar"
+          name="busca"
+          value={filters.busca}
+          onChange={onChange}
+          placeholder="Título ou descrição"
+        />
+        <Select
+          label="Status"
+          name="status"
+          value={filters.status}
+          onChange={onChange}
+          options={STATUS_OPTIONS}
+          placeholder="Todos"
+        />
+        <Select
+          label="Prioridade"
+          name="prioridade"
+          value={filters.prioridade}
+          onChange={onChange}
+          options={PRIORIDADE_OPTIONS}
+          placeholder="Todas"
+        />
+        <Select
+          label="Categoria"
+          name="categoriaId"
+          value={filters.categoriaId}
+          onChange={onChange}
+          options={categories.map((c) => ({ value: c.id, label: c.nome }))}
+          placeholder="Todas"
+        />
+        <Button variant="secondary" onClick={clearFilters} disabled={!hasFilters}>
+          Limpar filtros
+        </Button>
+      </div>
+      {loading ? (
+        <p className="muted">Carregando...</p>
+      ) : (
+        <Table
+          columns={columns}
+          rows={tickets}
+          empty={hasFilters ? 'Nenhum chamado encontrado com esses filtros.' : emptyMessage}
+        />
+      )}
+    </>
+  )
+}
+
+
+
+================================================
+FILE: frontend/src/routes/AppRoutes.jsx
+================================================
+import { useEffect } from 'react'
+import { Routes, Route, Navigate } from 'react-router-dom'
+import { ROLES } from '../constants'
+import { useAuth } from '../contexts/AuthContext'
+import { NAV_ITEMS } from '../components/layout/navItems'
+import ProtectedRoute from './ProtectedRoute'
+import AppLayout from '../components/layout/AppLayout'
+import Login from '../pages/Login'
+import Register from '../pages/Register'
+import Forbidden from '../pages/Forbidden'
+import NotFound from '../pages/NotFound'
+import Users from '../pages/admin/Users'
+import Categories from '../pages/admin/Categories'
+import NewTicket from '../pages/tickets/NewTicket'
+import TicketList from '../pages/tickets/TicketList'
+import Dashboard from '../pages/Dashboard'
+import TicketDetail from '../pages/tickets/TicketDetail'
+
+function PublicOnly({ children }) {
+  const { user } = useAuth()
+  return user ? <Navigate to="/" replace /> : children
+}
+
+// Leva o usuário para a primeira página do menu do seu perfil
+function Inicio() {
+  const { user, logout } = useAuth()
+  const primeiro = NAV_ITEMS.find((i) => i.roles.includes(user.perfil))
+
+  useEffect(() => {
+    if (!primeiro) logout()
+  }, [primeiro, logout])
+
+  if (!primeiro) return null
+
+  return <Navigate to={primeiro.to} replace />
+}
+
+export default function AppRoutes() {
+  return (
+    <Routes>
+      <Route
+        path="/login"
+        element={
+          <PublicOnly>
+            <Login />
+          </PublicOnly>
+        }
+      />
+      <Route
+        path="/cadastro"
+        element={
+          <PublicOnly>
+            <Register />
+          </PublicOnly>
+        }
+      />
+
+      <Route element={<ProtectedRoute />}>
+        <Route path="/" element={<Inicio />} />
+        <Route element={<AppLayout />}>
+          <Route path="/acesso-negado" element={<Forbidden />} />
+
+          <Route path="/chamados/:id" element={<TicketDetail />} />
+
+          {/* Telas do cliente */}
+          <Route element={<ProtectedRoute roles={[ROLES.CLIENTE]} />}>
+            <Route
+              path="/chamados"
+              element={<TicketList title="Meus Chamados" emptyMessage="Você não tem chamados abertos." canCreate />}
+            />
+            <Route path="/chamados/novo" element={<NewTicket />} />
+            <Route path="/resumo" element={<Dashboard title="Meu resumo" totalLabel="Meus chamados" />} />
+          </Route>
+
+          {/* As telas de chamados do técnico*/}
+          <Route element={<ProtectedRoute roles={[ROLES.TECNICO]} />}>
+            <Route
+              path="/fila"
+              element={<TicketList title="Fila de atendimento" emptyMessage="Nenhum chamado na fila." showClient />}
+            />
+            <Route
+              path="/atendimentos"
+              element={
+                <TicketList
+                  title="Meus atendimentos"
+                  emptyMessage="Você ainda não assumiu nenhum chamado."
+                  showClient
+                  onlyMine
+                />
+              }
+            />
+            <Route
+              path="/resumo-atendimentos"
+              element={<Dashboard title="Resumo dos meus atendimentos" totalLabel="Meus atendimentos" />}
+            />
+          </Route>
+
+          <Route element={<ProtectedRoute roles={[ROLES.ADMIN]} />}>
+            <Route path="/admin/dashboard" element={<Dashboard title="Dashboard" totalLabel="Total de chamados" />} />
+            <Route path="/admin/usuarios" element={<Users />} />
+            <Route path="/admin/categorias" element={<Categories />} />
+            <Route
+              path="/admin/chamados"
+              element={<TicketList title="Todos os chamados" emptyMessage="Nenhum chamado cadastrado." showClient />}
+            />
+          </Route>
+
+          <Route path="*" element={<NotFound />} />
+        </Route>
+      </Route>
+    </Routes>
+  )
+}
+
+
+
+================================================
+FILE: frontend/src/routes/ProtectedRoute.jsx
+================================================
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { useAuth } from '../contexts/AuthContext'
+
+/**
+ * Exige login. Se `roles` for informado, exige também um desses perfis.
+ */
+export default function ProtectedRoute({ roles }) {
+  const { user } = useAuth()
+  const location = useLocation()
+
+  if (!user) return <Navigate to="/login" state={{ from: location }} replace />
+  if (roles && !roles.includes(user.perfil)) return <Navigate to="/acesso-negado" replace />
+  return <Outlet />
+}
+
+
+
+================================================
+FILE: frontend/src/services/api.js
+================================================
+import axios from 'axios'
+
+export const TOKEN_KEY = 'chamados:token'
+export const USER_KEY = 'chamados:user'
+
+const api = axios.create({
+  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3000/api',
+})
+
+// Anexa o token JWT em toda requisição
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem(TOKEN_KEY)
+  if (token) config.headers.Authorization = `Bearer ${token}`
+  return config
+})
+
+// Sessão expirada: limpa o login e volta para a tela de entrada
+api.interceptors.response.use(
+  (res) => res,
+  (error) => {
+    const isLogin = error.config?.url?.includes('/auth/login')
+    if (error.response?.status === 401 && !isLogin) {
+      localStorage.removeItem(TOKEN_KEY)
+      localStorage.removeItem(USER_KEY)
+      window.location.href = '/login'
+    }
+    return Promise.reject(error)
+  },
+)
+
+export function getErrorMessage(error, fallback = 'Ocorreu um erro. Tente novamente.') {
+  if (error && !error.response) return 'Não foi possível conectar à API. Verifique se ela está rodando.'
+  return error?.response?.data?.message || error?.response?.data?.error || fallback
+}
+
+export default api
+
+
+
+================================================
+FILE: frontend/src/services/authService.js
+================================================
+import api from './api'
+
+// Esperado da API: { token, user: { id, nome, email, perfil } }
+export const login = (email, senha) => api.post('/auth/login', { email, senha }).then((r) => r.data)
+
+export const register = (dados) => api.post('/auth/register', dados).then((r) => r.data)
+
+
+
+================================================
+FILE: frontend/src/services/categoryService.js
+================================================
+import api from './api'
+
+export const listCategories = () => api.get('/categories').then((r) => r.data)
+export const createCategory = (data) => api.post('/categories', data).then((r) => r.data)
+export const updateCategory = (id, data) => api.put(`/categories/${id}`, data).then((r) => r.data)
+export const deleteCategory = (id) => api.delete(`/categories/${id}`)
+
+
+
+================================================
+FILE: frontend/src/services/dashboardService.js
+================================================
+import api from './api'
+
+export const getDashboard = () => api.get('/dashboard').then((r) => r.data)
+
+
+
+================================================
+FILE: frontend/src/services/ticketService.js
+================================================
+import api from './api'
+
+export const listTickets = (params) => api.get('/tickets', { params }).then((r) => r.data)
+export const createTicket = (data) => api.post('/tickets', data).then((r) => r.data)
+
+export const getTicket = (id) => api.get(`/tickets/${id}`).then((r) => r.data)
+
+export const changeStatus = (id, status) => api.patch(`/tickets/${id}/status`, { status }).then((r) => r.data)
+export const changePriority = (id, prioridade) =>
+  api.patch(`/tickets/${id}/prioridade`, { prioridade }).then((r) => r.data)
+export const assignTechnician = (id, tecnicoId) =>
+  api.patch(`/tickets/${id}/tecnico`, { tecnicoId }).then((r) => r.data)
+
+export const addComment = (id, mensagem) => api.post(`/tickets/${id}/comentarios`, { mensagem }).then((r) => r.data)
+
+export function uploadAttachment(id, arquivo) {
+  const form = new FormData()
+  form.append('arquivo', arquivo)
+  return api.post(`/tickets/${id}/anexos`, form).then((r) => r.data)
+}
+
+async function attachmentUrl(anexo) {
+  const { data } = await api.get(anexo.url, { responseType: 'blob' })
+  const url = URL.createObjectURL(data)
+  setTimeout(() => URL.revokeObjectURL(url), 60_000)
+  return url
+}
+
+export async function openAttachment(anexo) {
+  const aba = window.open('', '_blank')
+  try {
+    aba.location.href = await attachmentUrl(anexo)
+  } catch (err) {
+    aba.close()
+    throw err
+  }
+}
+
+export async function downloadAttachment(anexo) {
+  const link = document.createElement('a')
+  link.href = await attachmentUrl(anexo)
+  link.download = anexo.nome
+  link.click()
+}
+
+
+
+================================================
+FILE: frontend/src/services/userService.js
+================================================
+import api from './api'
+
+export const listUsers = () => api.get('/users').then((r) => r.data)
+export const createUser = (data) => api.post('/users', data).then((r) => r.data)
+export const updateUser = (id, data) => api.put(`/users/${id}`, data).then((r) => r.data)
+export const deleteUser = (id) => api.delete(`/users/${id}`)
+
+
+
+================================================
+FILE: frontend/src/styles/global.css
+================================================
+:root {
+  --cor-principal: #1f4e79;
+  --cor-principal-escura: #163a5a;
+  --cor-perigo: #b3261e;
+  --borda: #d0d5dd;
+  --fundo: #f3f5f8;
+  --texto: #1d2733;
+  --texto-suave: #667085;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 15px;
+  color: var(--texto);
+  background: var(--fundo);
+}
+
+h1 {
+  font-size: 1.35rem;
+  margin: 0 0 16px;
+}
+small {
+  color: var(--texto-suave);
+}
+a {
+  color: var(--cor-principal);
+}
+
+/* Layout */
+.layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+.sidebar {
+  width: 220px;
+  background: var(--cor-principal);
+  color: #fff;
+  padding: 20px 0;
+  display: flex;
+  flex-direction: column;
+}
+.sidebar h2 {
+  font-size: 1.1rem;
+  margin: 0 0 20px;
+  padding: 0 20px;
+}
+.sidebar nav {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.sidebar nav a {
+  color: #d6e2ee;
+  text-decoration: none;
+  padding: 10px 20px;
+  border-left: 3px solid transparent;
+}
+.sidebar nav a:hover {
+  background: var(--cor-principal-escura);
+  color: #fff;
+}
+.sidebar nav a.active {
+  background: var(--cor-principal-escura);
+  color: #fff;
+  border-left-color: #fff;
+}
+.sidebar-user {
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
+  padding: 14px 20px 0;
+}
+.sidebar-user small {
+  color: #b9cde0;
+}
+.link-button {
+  display: block;
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  text-decoration: underline;
+  cursor: pointer;
+  font: inherit;
+}
+
+.content {
+  flex: 1;
+  padding: 28px;
+  min-width: 0;
+}
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+.page-header h1 {
+  margin: 0;
+}
+
+/* Botões */
+.btn {
+  padding: 8px 16px;
+  border: 1px solid var(--borda);
+  background: #fff;
+  color: var(--texto);
+  cursor: pointer;
+  font: inherit;
+  font-weight: bold;
+}
+.btn:hover:not(:disabled) {
+  background: #eef1f5;
+}
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.btn-primary {
+  background: var(--cor-principal);
+  border-color: var(--cor-principal);
+  color: #fff;
+}
+.btn-primary:hover:not(:disabled) {
+  background: var(--cor-principal-escura);
+}
+.btn-danger {
+  color: var(--cor-perigo);
+  border-color: var(--cor-perigo);
+}
+.btn-danger:hover:not(:disabled) {
+  background: var(--cor-perigo);
+  color: #fff;
+}
+
+/* Formulários */
+.field {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 14px;
+}
+.field label {
+  margin-bottom: 4px;
+  font-weight: bold;
+  font-size: 0.9rem;
+}
+.field input,
+.field select,
+.field textarea {
+  padding: 8px 10px;
+  border: 1px solid var(--borda);
+  background: #fff;
+  font: inherit;
+}
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  outline: none;
+  border-color: var(--cor-principal);
+}
+.has-error {
+  border-color: var(--cor-perigo) !important;
+}
+.field-error {
+  color: var(--cor-perigo);
+  font-size: 0.85rem;
+  margin-top: 3px;
+}
+.alert-error {
+  color: var(--cor-perigo);
+  background: #fdecea;
+  border: 1px solid #f1b7b3;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+}
+
+/* Tabela */
+.table-wrap {
+  background: #fff;
+  border: 1px solid var(--borda);
+  overflow-x: auto;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.table th,
+.table td {
+  text-align: left;
+  padding: 10px 14px;
+  border-bottom: 1px solid #e6e9ee;
+}
+.table th {
+  background: #f7f8fa;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+.table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.table tbody tr:hover {
+  background: #fafbfc;
+}
+.table-empty {
+  text-align: center !important;
+  color: var(--texto-suave);
+  padding: 24px !important;
+}
+.row-actions {
+  display: flex;
+  gap: 6px;
+}
+.row-actions .btn {
+  padding: 4px 10px;
+  font-size: 0.85rem;
+}
+
+/* Badges */
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 1px solid;
+  font-size: 0.8rem;
+  background: #fff;
+}
+.badge-gray {
+  border-color: #98a2b3;
+  color: #475467;
+}
+.badge-green {
+  border-color: #3a8a5a;
+  color: #256c43;
+}
+.badge-yellow {
+  border-color: #c79a1e;
+  color: #7a5c0a;
+}
+.badge-orange {
+  border-color: #d9742b;
+  color: #92440f;
+}
+.badge-red {
+  border-color: var(--cor-perigo);
+  color: var(--cor-perigo);
+}
+.badge-blue {
+  border-color: var(--cor-principal);
+  color: var(--cor-principal);
+}
+.badge-dark {
+  background: #344054;
+  border-color: #344054;
+  color: #fff;
+}
+
+/* Modal */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(16, 24, 40, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.modal {
+  background: #fff;
+  width: 100%;
+  max-width: 440px;
+  border: 1px solid var(--borda);
+}
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 18px;
+  background: #f7f8fa;
+  border-bottom: 1px solid var(--borda);
+}
+.modal-header h3 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+.modal-close {
+  border: 0;
+  background: none;
+  font-size: 1.4rem;
+  cursor: pointer;
+  color: var(--texto-suave);
+}
+.modal-body {
+  padding: 18px;
+}
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--borda);
+}
+
+/* Login e cadastro */
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+.auth-card {
+  width: 100%;
+  max-width: 360px;
+  background: #fff;
+  border: 1px solid var(--borda);
+  border-top: 4px solid var(--cor-principal);
+  padding: 28px;
+}
+.auth-card .btn {
+  width: 100%;
+  padding: 10px;
+}
+.auth-card p {
+  margin: 16px 0 0;
+  text-align: center;
+  font-size: 0.9rem;
+}
+.auth-card p.muted {
+  margin: 0 0 18px;
+  text-align: left;
+}
+.muted {
+  color: var(--texto-suave);
+}
+
+/* Formulário de tickets */
+.form-card {
+  background: #fff;
+  border: 1px solid var(--borda);
+  padding: 24px;
+  max-width: 640px;
+}
+.form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+.alert-success {
+  color: #256c43;
+  background: #eaf6ef;
+  border: 1px solid #a9d6bb;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+}
+
+/* Barra de busca e filtros */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: flex-end;
+  margin-bottom: 16px;
+}
+.filters .field {
+  margin-bottom: 0;
+  flex: 1 1 160px;
+}
+.filters .field:first-child {
+  flex: 2 1 240px;
+}
+
+/* Cores dos gráficos */
+.tone-blue {
+  --tom: #1f4e79;
+}
+.tone-yellow {
+  --tom: #c79a1e;
+}
+.tone-gray {
+  --tom: #98a2b3;
+}
+.tone-green {
+  --tom: #3a8a5a;
+}
+.tone-dark {
+  --tom: #344054;
+}
+.tone-orange {
+  --tom: #d9742b;
+}
+.tone-red {
+  --tom: #b3261e;
+}
+
+/* Dashboard */
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.stat-card {
+  background: #fff;
+  border: 1px solid var(--borda);
+  padding: 14px 16px;
+}
+.stat-label {
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+.stat-value {
+  font-size: 1.6rem;
+  font-weight: bold;
+  margin: 4px 0;
+}
+
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 12px;
+}
+.chart-card {
+  background: #fff;
+  border: 1px solid var(--borda);
+  padding: 16px;
+}
+.chart-card.wide {
+  grid-column: 1 / -1;
+}
+.chart-card h2 {
+  font-size: 1rem;
+  margin: 0 0 14px;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 110px 1fr 36px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+}
+.bar-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bar-track {
+  background: #eef1f5;
+  height: 14px;
+}
+.bar-fill {
+  height: 100%;
+  background: var(--tom, var(--cor-principal));
+}
+.bar-value {
+  text-align: right;
+  font-weight: bold;
+}
+
+.donut {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.donut-svg {
+  width: 160px;
+  height: 160px;
+}
+.donut-track {
+  stroke: #eef1f5;
+}
+.donut-slice {
+  stroke: var(--tom);
+}
+.donut-total {
+  font-size: 7px;
+  font-weight: bold;
+  fill: var(--texto);
+}
+.donut-caption {
+  font-size: 3px;
+  fill: var(--texto-suave);
+}
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  background: var(--tom);
+}
+
+/* Blocos de conteúdo reutilizáveis (usados no detalhe do chamado) */
+.card {
+  background: #fff;
+  border: 1px solid var(--borda);
+  padding: 16px;
+  margin-bottom: 12px;
+}
+.card h2 {
+  font-size: 1rem;
+  margin: 0 0 12px;
+}
+.card p {
+  margin: 0;
+}
+.card > :last-child {
+  margin-bottom: 0;
+}
+.text-block {
+  white-space: pre-wrap;
+  line-height: 1.5;
+}
+.hint {
+  font-size: 0.85rem;
+}
+.card .hint {
+  margin-top: 6px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* Duas colunas: conteúdo principal à esquerda, lateral à direita; uma coluna em telas estreitas */
+.detail-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+.detail-grid > div > .card:last-child {
+  margin-bottom: 0;
+}
+@media (max-width: 900px) {
+  .detail-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Lista de rótulo e valor */
+.info-list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+}
+.info-list dt {
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+.info-list dd {
+  margin: 0;
+}
+.card .field {
+  margin-bottom: 0;
+}
+
+/* Comentários: os do suporte ganham a borda na cor principal */
+.comment-list {
+  list-style: none;
+  margin: 0 0 16px;
+  padding: 0;
+}
+.comment-list li {
+  border-left: 3px solid var(--borda);
+  background: #f7f8fa;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+.comment-list li:last-child {
+  margin-bottom: 0;
+}
+.comment-list li.suporte {
+  border-left-color: var(--cor-principal);
+}
+.comment-list p {
+  white-space: pre-wrap;
+}
+.comment-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 6px;
+  font-size: 0.9rem;
+}
+.comment-header time {
+  color: var(--texto-suave);
+}
+
+/* Lista de arquivos */
+.file-list {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 0;
+}
+.file-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid #e6e9ee;
+}
+.file-list li:last-child {
+  border-bottom: 0;
+}
+.file-list strong {
+  overflow-wrap: anywhere;
+}
+.file-list .muted {
+  font-size: 0.85rem;
+}
+
+/* Linha do tempo */
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 0 16px;
+  border-left: 2px solid var(--borda);
+}
+.timeline li {
+  position: relative;
+  margin-bottom: 12px;
+}
+.timeline li:last-child {
+  margin-bottom: 0;
+}
+.timeline li::before {
+  content: '';
+  position: absolute;
+  left: -22px;
+  top: 4px;
+  width: 10px;
+  height: 10px;
+  background: var(--cor-principal);
+}
+.timeline .muted {
+  font-size: 0.85rem;
+}
+
+

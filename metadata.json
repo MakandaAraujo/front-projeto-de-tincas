@@ -1,0 +1,6 @@
+{
+  "name": "Sistema de Chamados de Suporte",
+  "description": "Sistema corporativo de gestão de chamados de suporte com interface industrial, brutalista e utilitária.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
